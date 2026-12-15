@@ -312,8 +312,10 @@ class WrapperManager:
                 last_error = f"docker start {candidate.name} failed"
                 continue
 
-            deadline = time.time() + self.wait_timeout
-            while time.time() < deadline:
+            logger.info("Wrapper 启动后等待 3 秒，再复查两个服务端口")
+            time.sleep(3)
+            deadline = time.monotonic() + self.wait_timeout
+            while time.monotonic() < deadline:
                 if self._ports_ready(host, candidate.port):
                     logger.info("Wrapper became ready at %s", resolved_ip)
                     return resolved_ip
