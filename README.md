@@ -4,6 +4,10 @@
 
 This source release is based on [Mrgu2/gu_music_downloader 1.1.5](https://github.com/Mrgu2/gu_music_downloader). It contains the desktop workflow changes submitted in [upstream PR #5](https://github.com/Mrgu2/gu_music_downloader/pull/5).
 
+## Desktop Workflow v1.1.5-desktop-workflow.2 · Wrapper recovery
+
+After starting a container, the app waits three seconds and checks both ports again. Running services skip this delay. The first playlist URL request runs alone before parallel preparation continues. Early disconnects, connection errors and timeouts trigger up to three retries after 2, 5 and 10 seconds. Empty responses are not retried.
+
 ## Changes
 
 | Area | Behavior |

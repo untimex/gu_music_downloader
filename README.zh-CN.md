@@ -4,6 +4,10 @@
 
 本次源码发布基于 [Mrgu2/gu_music_downloader 1.1.5](https://github.com/Mrgu2/gu_music_downloader)，包含此前提交给上游的桌面功能改动，见 [PR #5](https://github.com/Mrgu2/gu_music_downloader/pull/5)。
 
+## 桌面版更新 v1.1.5-desktop-workflow.2 · Wrapper 断连恢复
+
+启动容器后等待 3 秒，再检查两个端口。已运行的服务跳过等待。首个播放地址请求单独执行，结束后再并发请求。遇到连接提前关闭、连接错误或超时，分别等待 2、5、10 秒，最多重试三次。正常返回空行时不重试。
+
 ## 功能改动
 
 | 功能 | 行为 |
