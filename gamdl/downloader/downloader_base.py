@@ -1,4 +1,6 @@
 import asyncio
+import logging
+from contextlib import suppress
 import re
 import shutil
 import uuid
@@ -110,8 +112,33 @@ class AppleMusicBaseDownloader:
         return f"{host}:{m3u8_port}"
 
     async def get_wrapper_song_m3u8_url(self, media_id: str) -> str | None:
+        if not getattr(self, "_wrapper_probe_done", False):
+            if not hasattr(self, "_wrapper_gate"):
+                self._wrapper_gate = asyncio.Lock()
+            async with self._wrapper_gate:
+                if not getattr(self, "_wrapper_probe_done", False):
+                    try:
+                        return await self._wrapper_retry(media_id)
+                    finally:
+                        # Bound the initial wait even if the service stays down.
+                        self._wrapper_probe_done = True
+        return await self._wrapper_retry(media_id)
+
+    async def _wrapper_retry(self, media_id: str) -> str | None:
+        for attempt, delay in enumerate((2, 5, 10, None), 1):
+            try:
+                return await self._wrapper_request_once(media_id)
+            except (asyncio.IncompleteReadError, ConnectionError, asyncio.TimeoutError) as exc:
+                if delay is None:
+                    raise
+                logging.getLogger("gamdl.app.wrapper").warning(
+                    "Wrapper 连接异常 (%s)，%s 秒后重试 %s/3", type(exc).__name__, delay, attempt
+                )
+                await asyncio.sleep(delay)
+
+    async def _wrapper_request_once(self, media_id: str) -> str | None:
         host, port = self.get_wrapper_m3u8_ip().rsplit(":", 1)
-        reader, writer = await asyncio.open_connection(host, int(port))
+        reader, writer = await asyncio.wait_for(asyncio.open_connection(host, int(port)), timeout=10)
         try:
             media_id_bytes = media_id.encode("utf-8")
             writer.write(bytes([len(media_id_bytes)]))
@@ -122,7 +149,8 @@ class AppleMusicBaseDownloader:
             return url or None
         finally:
             writer.close()
-            await writer.wait_closed()
+            with suppress(ConnectionError, asyncio.TimeoutError):
+                await asyncio.wait_for(writer.wait_closed(), timeout=2)
 
     def is_media_streamable(
         self,
